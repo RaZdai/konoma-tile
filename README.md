@@ -9,7 +9,7 @@
   built-in hotkeys, a keybind editor, a settings screen, an app launcher, a volume mixer and an image converter, all in one small tray app.
 </p>
 
-https://github.com/user-attachments/assets/6b3de2c0-99d9-4d82-878b-e8b599c6b5b7
+https://github.com/user-attachments/assets/38656e69-23e9-40dc-9d3d-b7e83b3fd601
 
 > Konoma Tile was called **komorebi-tray** up to version 1.7.1. The name comes from *konoma* (木の間), "between the trees", where *komorebi* (木漏れ日) is the sunlight that falls through them. Updating from komorebi-tray moves your settings, keybinds and shortcuts over automatically.
 
