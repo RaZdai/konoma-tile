@@ -9,9 +9,7 @@
   built-in hotkeys, a keybind editor, a settings screen, an app launcher, a volume mixer and an image converter, all in one small tray app.
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/keybinds.png" width="760" alt="Alt+K keybind editor">
-</p>
+https://github.com/user-attachments/assets/6b3de2c0-99d9-4d82-878b-e8b599c6b5b7
 
 > Konoma Tile was called **komorebi-tray** up to version 1.7.1. The name comes from *konoma* (木の間), "between the trees", where *komorebi* (木漏れ日) is the sunlight that falls through them. Updating from komorebi-tray moves your settings, keybinds and shortcuts over automatically.
 
@@ -106,27 +104,13 @@ Every menu shares one look: a dark panel with an accent outline (Konoma Tile's o
 
 **Alt+K: keybindings.** Type to filter. Press Enter on a row and then the new keys to rebind it; Tab changes what a shortcut does; Ctrl+N adds one.
 
-<img src="docs/screenshots/keybinds-search.png" width="680" alt="Keybind editor filtered by 'focus'">
-
 **Alt+Space: app launcher.** Type a few letters of any installed app and press Enter. It shows icons and keeps no history.
-
-<img src="docs/screenshots/launcher.png" width="560" alt="App launcher filtered by 'windows'">
 
 **Alt+C: settings.** Every komorebi.json option the tray knows, in plain English, grouped into sections. Dependent settings dim when their switch is off, and the search box finds anything across sections.
 
-<img src="docs/screenshots/settings-borders.png" width="720" alt="Settings, Borders section">
-
-<img src="docs/screenshots/settings-animation.png" width="720" alt="Settings, Animation section">
-
-<img src="docs/screenshots/settings-picker.png" width="720" alt="Settings, picking an animation curve">
-
 **Alt+Shift+T: volume mixer.** The default output's level, output switch and mute, a rotary knob, and one slider per app playing sound.
 
-<img src="docs/screenshots/volume-mixer.png" width="432" alt="Volume mixer">
-
 **Alt+X: image converter.** Floating cards for PNG, JPG, WEBP, AVIF, ICO, GIF, BMP and TIFF. Drag pictures from File Explorer onto a card: the other cards shrink away, the chosen one comes to the centre and shows your picture while its white frame fills up in the accent colour, and the menu fades out when the conversion is done.
-
-<img src="docs/screenshots/converter.png" width="720" alt="Image converter">
 
 ## Using it
 
@@ -168,7 +152,7 @@ This produces `build\konoma-tile.exe` and the installer `dist\konoma-tile-setup.
 | `installer\Setup.cs` | The installer / uninstaller |
 | `config\` | Default `komorebi.json` and `whkdrc` |
 | `assets\` | Icon (`tools\make-icon.ps1` draws it) |
-| `tools\screenshots.ps1` | Takes the screenshots in this README from the running tray, in the default orange |
+| `tools\screenshots.ps1` | Takes the screenshots in `docs\screenshots` from the running tray, in the default orange |
 
 The tray idles at around 15 MB of memory and close to no CPU: it waits on Windows events instead of polling.
 
