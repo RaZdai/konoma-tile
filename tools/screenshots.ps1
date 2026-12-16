@@ -80,10 +80,17 @@ function Grab([IntPtr]$h, [string]$name) {
     if ($sw -gt 0 -and $sh -gt 0) { $g.CopyFromScreen($sx, $sy, $sx - $x, $sy - $y, (New-Object Drawing.Size $sw, $sh)) }
     $g.Dispose()
     # Never save a shot with anything but the plain backdrop around the window (another app, the desktop)
-    foreach ($pt in @(@(3, 3), @(($w - 4), 3), @(3, ($hh - 4)), @(($w - 4), ($hh - 4)))) {
-        $c = $bmp.GetPixel($pt[0], $pt[1])
-        if ($c.R -gt 45 -or $c.G -gt 45 -or $c.B -gt 50 -or [Math]::Abs($c.R - $c.B) -gt 12) {
-            $bmp.Dispose(); throw "$name not saved: something other than the backdrop is behind the window (pixel $($pt -join ',') is $c)"
+    # Every pixel of the outer 5 px band must be the plain backdrop (30,31,35): checking only the corners
+    # once let a dark web page through
+    for ($band = 0; $band -lt 5; $band++) {
+        $pts = @()
+        for ($i = 0; $i -lt $w; $i += 2) { $pts += ,@($i, $band); $pts += ,@($i, ($hh - 1 - $band)) }
+        for ($i = 0; $i -lt $hh; $i += 2) { $pts += ,@($band, $i); $pts += ,@(($w - 1 - $band), $i) }
+        foreach ($pt in $pts) {
+            $c = $bmp.GetPixel($pt[0], $pt[1])
+            if ([Math]::Abs($c.R - 30) -gt 10 -or [Math]::Abs($c.G - 31) -gt 10 -or [Math]::Abs($c.B - 35) -gt 10) {
+                $bmp.Dispose(); throw "$name not saved: something other than the backdrop is behind the window (pixel $($pt -join ',') is $c)"
+            }
         }
     }
     $bmp.Save((Join-Path $OutDir $name), [Drawing.Imaging.ImageFormat]::Png)
@@ -124,10 +131,24 @@ $f.Bounds = [Windows.Forms.SystemInformation]::VirtualScreen
 $f.Add_Paint({ param($s, $e) $b = New-Object Drawing.Drawing2D.LinearGradientBrush($f.ClientRectangle, [Drawing.Color]::FromArgb(30, 31, 35), [Drawing.Color]::FromArgb(21, 22, 25), 45); $e.Graphics.FillRectangle($b, $f.ClientRectangle); $b.Dispose() })
 # This process starts hidden, and Windows applies that to the first window it shows: show it again after
 $f.Add_Shown({ $f.Show(); $f.Bounds = [Windows.Forms.SystemInformation]::VirtualScreen; $f.TopMost = $true; $f.BringToFront() })
-$t = New-Object Windows.Forms.Timer; $t.Interval = 300; $t.Add_Tick({ $t.Stop(); $f.Show(); $f.TopMost = $true; $f.BringToFront() }); $t.Start()
+# ...and keep it full-screen: komorebi can move it after it appears
+$n = 0
+$t = New-Object Windows.Forms.Timer; $t.Interval = 300; $t.Add_Tick({ $script:n++; if ($script:n -le 3) { $f.Show(); $f.TopMost = $true; $f.BringToFront() }; $vs = [Windows.Forms.SystemInformation]::VirtualScreen; if ($f.Bounds -ne $vs) { $f.Bounds = $vs } }); $t.Start()
 [Windows.Forms.Application]::Run($f)
 '@
-    Start-Sleep 3
+    # Wait until the backdrop really covers the screen before the first shot
+    $vs = [Windows.Forms.SystemInformation]::VirtualScreen; $ok = $false
+    for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+        Start-Sleep -Milliseconds 250
+        $probe = New-Object Drawing.Bitmap 1, 1; $pg = [Drawing.Graphics]::FromImage($probe); $ok = $true
+        foreach ($pt in @(@(20, 20), @(($vs.Width - 20), 20), @(20, ($vs.Height - 80)), @([int]($vs.Width / 2), [int]($vs.Height / 2)))) {
+            $pg.CopyFromScreen($vs.Left + $pt[0], $vs.Top + $pt[1], 0, 0, (New-Object Drawing.Size 1, 1)); $c = $probe.GetPixel(0, 0)
+            if ($c.R -lt 18 -or $c.R -gt 34 -or $c.B -lt 22 -or $c.B -gt 39) { $ok = $false }
+        }
+        $pg.Dispose(); $probe.Dispose()
+    }
+    if (-not $ok) { throw 'the backdrop never covered the screen; no shots taken' }
+    Start-Sleep 1
 
     Write-Host 'keybinds'
     $h = Open '--shortcuts' "Konoma Tile $dot Keybindings"; Grab $h 'keybinds.png'
