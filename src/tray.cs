@@ -1,4 +1,4 @@
-// komorebi tray controller + keyboard shortcut editor.
+// Konoma Tile (formerly komorebi-tray): tray controller for komorebi + keyboard shortcut editor.
 // Native WinForms (.NET Framework 4.x, C# 5) so it idles at a few MB instead of a PowerShell host.
 // Build with build.ps1 in this folder.
 using System;
@@ -12,12 +12,12 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("komorebi-tray")]
-[assembly: System.Reflection.AssemblyProduct("komorebi-tray")]
-[assembly: System.Reflection.AssemblyVersion("1.7.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.7.1.0")]
+[assembly: System.Reflection.AssemblyTitle("Konoma Tile")]
+[assembly: System.Reflection.AssemblyProduct("Konoma Tile")]
+[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.8.0.0")]
 
-namespace KomorebiTray
+namespace KonomaTile
 {
     static class Native
     {
@@ -71,12 +71,23 @@ namespace KomorebiTray
         public static readonly string Log = Path.Combine(ConfigDir, "tray.log");
         public static readonly string Icon = IconPath();
         public static readonly string Config = Path.Combine(ConfigDir, "komorebi.json");
-        public static readonly string TraySettings = Path.Combine(ConfigDir, "komorebi-tray.json");
+        public static readonly string TraySettings = Path.Combine(ConfigDir, "konoma-tile.json");
+
+        // Before the rename (1.7.x and earlier) the tray's settings were komorebi-tray.json: carried over once
+        public static void MigrateOldSettings()
+        {
+            try
+            {
+                string old = Path.Combine(ConfigDir, "komorebi-tray.json");
+                if (!File.Exists(TraySettings) && File.Exists(old)) File.Move(old, TraySettings);
+            }
+            catch { }
+        }
 
         // The installer puts the icon next to the exe; older setups kept it in the config folder
         static string IconPath()
         {
-            string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "komorebi-tray.ico");
+            string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "konoma-tile.ico");
             return File.Exists(local) ? local : Path.Combine(ConfigDir, "komorebi.ico");
         }
 
@@ -101,6 +112,13 @@ namespace KomorebiTray
 
     static class Run
     {
+        // A keybind that runs this app: the current exe name, or the one from before the rename (1.7.x and
+        // earlier), so old keybinds keep working until the installer rewrites them
+        public static bool IsTrayCommand(string c)
+        {
+            return c != null && (c.IndexOf("konoma-tile", StringComparison.OrdinalIgnoreCase) >= 0 || c.IndexOf("komorebi-tray", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
         static string komorebic;
 
         static string Resolve(string exe, string fallback)
@@ -686,12 +704,12 @@ namespace KomorebiTray
             {
                 if (a.FreeText) continue;
                 if (a.Values == null) { if (string.Equals(c, a.Command, StringComparison.OrdinalIgnoreCase) || (a.Command == RestartWhkdCommand && c.Contains("whkd") && c.Contains("taskkill"))
-                    || (a.Label == "Open keyboard shortcuts editor" && c.Contains("komorebi-tray") && c.Contains("--shortcuts"))
-                    || (a.Label == "Search apps (launcher)" && c.Contains("komorebi-tray") && c.Contains("--apps"))
-                    || (a.Label == "Open default web browser" && c.Contains("komorebi-tray") && c.Contains("--browser"))
-                    || (a.Label == "Open komorebi settings" && c.Contains("komorebi-tray") && c.Contains("--settings"))
-                    || (a.Label == "Open volume mixer" && c.Contains("komorebi-tray") && c.Contains("--volume"))
-                    || (a.Label == "Open image converter" && c.Contains("komorebi-tray") && c.Contains("--convert"))) return a; continue; }
+                    || (a.Label == "Open keyboard shortcuts editor" && Run.IsTrayCommand(c) && c.Contains("--shortcuts"))
+                    || (a.Label == "Search apps (launcher)" && Run.IsTrayCommand(c) && c.Contains("--apps"))
+                    || (a.Label == "Open default web browser" && Run.IsTrayCommand(c) && c.Contains("--browser"))
+                    || (a.Label == "Open komorebi settings" && Run.IsTrayCommand(c) && c.Contains("--settings"))
+                    || (a.Label == "Open volume mixer" && Run.IsTrayCommand(c) && c.Contains("--volume"))
+                    || (a.Label == "Open image converter" && Run.IsTrayCommand(c) && c.Contains("--convert"))) return a; continue; }
                 for (int i = 0; i < a.Values.Length; i++)
                     if (string.Equals(c, a.Command + " " + a.Values[i], StringComparison.OrdinalIgnoreCase)) { option = i; return a; }
             }
@@ -982,7 +1000,7 @@ namespace KomorebiTray
 
         public KeybindEditor()
         {
-            Text = "komorebi · Keybindings";
+            Text = "Konoma Tile · Keybindings";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(820, 520);
             TopMost = true;
@@ -1044,7 +1062,7 @@ namespace KomorebiTray
             string mods = Mods(keyData);
             string pressed = Combo(mods.Length > 0 ? mods + " + " + name : name);
             foreach (var l in lines)
-                if (l.IsBinding && l.Command != null && l.Command.Contains("komorebi-tray") && l.Command.Contains("--shortcuts")
+                if (l.IsBinding && l.Command != null && Run.IsTrayCommand(l.Command) && l.Command.Contains("--shortcuts")
                     && Combo(l.Keys) == pressed) return true;
             return false;
         }
@@ -1644,7 +1662,7 @@ namespace KomorebiTray
 
         public AppLauncher()
         {
-            Text = "komorebi · Apps";
+            Text = "Konoma Tile · Apps";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(640, 440);
             TopMost = true;
@@ -1867,14 +1885,14 @@ namespace KomorebiTray
     }
 
     // Optional: the focused-window border follows the Windows accent colour (Settings → Personalization → Colors).
-    // The choice lives in komorebi-tray.json (komorebi.json only takes komorebi's own keys). The colour itself is
+    // The choice lives in konoma-tile.json (komorebi.json only takes komorebi's own keys). The colour itself is
     // written into komorebi.json, so komorebi starts with it, and the colour it replaced is kept for switching back.
     static class AccentBorder
     {
         public const string FollowKey = "border_follows_accent";
         const string BeforeKey = "border_colour_before_accent", ColourPath = "border_colours.single";
 
-        // komorebi-tray.json is written from more than one place: one lock around every read and write
+        // konoma-tile.json is written from more than one place: one lock around every read and write
         static readonly object prefsLock = new object();
 
         public static Dictionary<string, object> LoadPrefs()
@@ -2180,7 +2198,7 @@ namespace KomorebiTray
 
         public SettingsEditor()
         {
-            Text = "komorebi · Settings";
+            Text = "Konoma Tile · Settings";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(880, 560);
             TopMost = true;
@@ -2230,7 +2248,7 @@ namespace KomorebiTray
 
         // ---- values
 
-        // "tray.*" paths are the tray's own preferences (komorebi-tray.json), everything else is komorebi.json
+        // "tray.*" paths are the tray's own preferences (konoma-tile.json), everything else is komorebi.json
         object Raw(string path)
         {
             if (path == "rule.videos") return VideoRule.Has(cfg);
@@ -2484,7 +2502,7 @@ namespace KomorebiTray
             if (loadError != null) return;   // never overwrite a file we couldn't read
             try
             {
-                // komorebi-tray.json can also change while this window is open (Claude pause marker, mixer):
+                // konoma-tile.json can also change while this window is open (Claude pause marker, mixer):
                 // start from the file as it is now and put only this window's changes on top
                 AccentBorder.UpdatePrefs(disk =>
                 {
@@ -3224,7 +3242,7 @@ namespace KomorebiTray
             catch { return false; }
         }
 
-        // Whether tiling is paused because of Claude, kept in komorebi-tray.json so a restarted tray still
+        // Whether tiling is paused because of Claude, kept in konoma-tile.json so a restarted tray still
         // resumes it (and doesn't mistake that pause for one the user made)
         const string PausedKey = "paused_for_claude";
 
@@ -3398,7 +3416,7 @@ namespace KomorebiTray
 
             normalIcon = TrayIcons.Make(false) ?? SystemIcons.Application;
             tray.Icon = normalIcon;
-            tray.Text = "komorebi";
+            tray.Text = "Konoma Tile";
 
             menu.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors()) { RoundedEdges = false };
             menu.BackColor = Color.FromArgb(32, 32, 32);
@@ -3415,7 +3433,7 @@ namespace KomorebiTray
             {
                 Run.K("reload-configuration", 3000);
                 ReloadHotkeys();
-                tray.ShowBalloonTip(1500, "komorebi", "Config and keybinds reloaded", ToolTipIcon.Info);
+                tray.ShowBalloonTip(1500, "Konoma Tile", "Config and keybinds reloaded", ToolTipIcon.Info);
             });
             settingsItem = menu.Items.Add("Settings…", null, (s, e) => ToggleSettings());
             shortcutsItem = menu.Items.Add("Keyboard shortcuts…", null, (s, e) => OpenEditor());
@@ -3491,10 +3509,10 @@ namespace KomorebiTray
             if (fullscreenPaused) return;   // they come back when the fullscreen app leaves the front
             List<string> failed = hotkeys.Load();
             if (failed.Count > 0)
-                tray.ShowBalloonTip(4000, "komorebi", "These shortcuts are taken by another app or invalid: " +
+                tray.ShowBalloonTip(4000, "Konoma Tile", "These shortcuts are taken by another app or invalid: " +
                     string.Join(", ", failed.ConvertAll(k => Whkdrc.PrettyKeys(k)).ToArray()), ToolTipIcon.Warning);
             else if (announce)
-                tray.ShowBalloonTip(1500, "komorebi", "Shortcuts saved", ToolTipIcon.Info);
+                tray.ShowBalloonTip(1500, "Konoma Tile", "Shortcuts saved", ToolTipIcon.Info);
         }
 
         void ReloadHotkeys() { if (!stopped && editor == null) LoadHotkeys(false); }
@@ -3546,7 +3564,7 @@ namespace KomorebiTray
                 fullscreenPaused = full;
                 if (full) { hotkeys.Clear(); Log.Write("fullscreen app in front: shortcuts paused"); }
                 else if (!stopped && editor == null) LoadHotkeys(false);
-                if (!stopped && !busy) tray.Text = full ? "komorebi (shortcuts paused: fullscreen app)" : "komorebi";
+                if (!stopped && !busy) tray.Text = full ? "Konoma Tile (shortcuts paused: fullscreen app)" : "Konoma Tile";
             }
             if (recheckSoon && fullscreenRecheck != null) { fullscreenRecheck.Stop(); fullscreenRecheck.Start(); }
         }
@@ -3555,7 +3573,7 @@ namespace KomorebiTray
         void Execute(string command)
         {
             string c = command.Trim();
-            if (c.IndexOf("komorebi-tray", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (Run.IsTrayCommand(c))
             {
                 if (c.Contains("--shortcuts")) OpenEditor();
                 else if (c.Contains("--apps")) ToggleApps();
@@ -3649,7 +3667,7 @@ namespace KomorebiTray
                 else
                 {
                     Log.Write("komorebi didn't start");
-                    tray.ShowBalloonTip(4000, "komorebi", "komorebi didn't start. Click the tray icon twice to try again.", ToolTipIcon.Warning);
+                    tray.ShowBalloonTip(4000, "Konoma Tile", "komorebi didn't start. Click the tray icon twice to try again.", ToolTipIcon.Warning);
                 }
             };
             t.Start();
@@ -3692,9 +3710,9 @@ namespace KomorebiTray
                 Log.Write("komorebi keeps exiting; leaving everything stopped");
                 stopped = true;
                 hotkeys.Clear();
-                tray.Text = "komorebi (stopped)";
+                tray.Text = "Konoma Tile (stopped)";
                 tray.Icon = StoppedIcon();
-                tray.ShowBalloonTip(4000, "komorebi", "komorebi keeps closing unexpectedly. Click the tray icon to start it again.", ToolTipIcon.Warning);
+                tray.ShowBalloonTip(4000, "Konoma Tile", "komorebi keeps closing unexpectedly. Click the tray icon to start it again.", ToolTipIcon.Warning);
                 return;
             }
             Log.Write("komorebi exited unexpectedly; restarting");
@@ -3756,7 +3774,7 @@ namespace KomorebiTray
             hotkeys.Clear();
             fullscreenPaused = false;
             tray.Icon = StoppedIcon();
-            tray.Text = "komorebi (stopping…)";
+            tray.Text = "Konoma Tile (stopping…)";
             Background(() =>
             {
                 Run.K("stop", 4000);   // komorebi restores every hidden window, removes borders and exits
@@ -3764,8 +3782,8 @@ namespace KomorebiTray
                 WindowFixer.ClearKomorebiTransparency();
             }, () =>
             {
-                tray.Text = "komorebi (stopped)";
-                tray.ShowBalloonTip(1200, "komorebi", "Everything stopped", ToolTipIcon.Info);
+                tray.Text = "Konoma Tile (stopped)";
+                tray.ShowBalloonTip(1200, "Konoma Tile", "Everything stopped", ToolTipIcon.Info);
                 Native.Trim();
             });
         }
@@ -3775,7 +3793,7 @@ namespace KomorebiTray
             stopped = false;
             Unwatch();      // a lingering old komorebi exiting now is not a crash
             tray.Icon = normalIcon;
-            tray.Text = "komorebi (starting…)";
+            tray.Text = "Konoma Tile (starting…)";
             LoadHotkeys(false);
             Background(() =>
             {
@@ -3789,9 +3807,9 @@ namespace KomorebiTray
             {
                 if (stopped) return;
                 Watch();
-                tray.Text = "komorebi";
+                tray.Text = "Konoma Tile";
                 CheckFullscreen(false);
-                tray.ShowBalloonTip(1200, "komorebi", "Everything started", ToolTipIcon.Info);
+                tray.ShowBalloonTip(1200, "Konoma Tile", "Everything started", ToolTipIcon.Info);
             });
         }
 
@@ -3849,7 +3867,7 @@ namespace KomorebiTray
                 settingsWin.Dispose();
                 settingsWin = null;
                 // The settings window already saved and had komorebi reload; just confirm it
-                if (saved && !stopped) tray.ShowBalloonTip(1500, "komorebi", "Settings applied", ToolTipIcon.Info);
+                if (saved && !stopped) tray.ShowBalloonTip(1500, "Konoma Tile", "Settings applied", ToolTipIcon.Info);
                 WatchFullscreen();      // picks up the "Pause shortcuts in fullscreen" switch
                 Native.Trim();
             };
@@ -3897,7 +3915,7 @@ namespace KomorebiTray
                     catch (Exception ex) { sb.Append("failed: ").Append(ex.Message); }
                 }
                 try { File.WriteAllText(Path.Combine(Paths.ConfigDir, "diag.txt"), sb.ToString()); } catch { }
-                tray.ShowBalloonTip(2000, "komorebi", "Diagnostics saved to diag.txt", ToolTipIcon.Info);
+                tray.ShowBalloonTip(2000, "Konoma Tile", "Diagnostics saved to diag.txt", ToolTipIcon.Info);
             }) { IsBackground = true };
             t.Start();
         }
@@ -3919,14 +3937,14 @@ namespace KomorebiTray
 
     static class Program
     {
-        public const string OpenShortcutsEvent = @"Local\KomorebiTrayOpenShortcuts";
-        public const string OpenAppsEvent = @"Local\KomorebiTrayOpenApps";
-        public const string TogglePauseEvent = @"Local\KomorebiTrayTogglePause";
-        public const string DiagnosticsEvent = @"Local\KomorebiTrayDiagnostics";
-        public const string SettingsEvent = @"Local\KomorebiTraySettings";
-        public const string VolumeEvent = @"Local\KomorebiTrayVolume";
-        public const string ConvertEvent = @"Local\KomorebiTrayConvert";
-        public const string Version = "1.7.1";
+        public const string OpenShortcutsEvent = @"Local\KonomaTileOpenShortcuts";
+        public const string OpenAppsEvent = @"Local\KonomaTileOpenApps";
+        public const string TogglePauseEvent = @"Local\KonomaTileTogglePause";
+        public const string DiagnosticsEvent = @"Local\KonomaTileDiagnostics";
+        public const string SettingsEvent = @"Local\KonomaTileSettings";
+        public const string VolumeEvent = @"Local\KonomaTileVolume";
+        public const string ConvertEvent = @"Local\KonomaTileConvert";
+        public const string Version = "1.8.0";
 
         [STAThread]
         static void Main(string[] args)
@@ -3940,7 +3958,7 @@ namespace KomorebiTray
             bool openVolume = Array.IndexOf(args, "--volume") >= 0;
             bool openConvert = Array.IndexOf(args, "--convert") >= 0;
             bool created;
-            using (var mutex = new Mutex(true, "KomorebiTrayController", out created))
+            using (var mutex = new Mutex(true, "KonomaTileController", out created))
             {
                 if (!created)
                 {
@@ -3958,6 +3976,7 @@ namespace KomorebiTray
                     return;
                 }
                 Log.Start();
+                Paths.MigrateOldSettings();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

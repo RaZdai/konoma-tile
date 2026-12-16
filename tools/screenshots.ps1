@@ -1,6 +1,6 @@
 # Takes the README screenshots: each menu of the running tray in its default orange, on a plain backdrop.
 #   powershell -ExecutionPolicy Bypass -File tools\screenshots.ps1 [-OutDir docs\screenshots]
-# The tray must be running. Only komorebi-tray's own windows
+# The tray must be running. Only Konoma Tile's own windows
 # are captured; keys are posted to those windows only, nothing is typed globally. "Match Windows accent" is
 # switched off for the run so the menus use the default orange, and put back afterwards.
 param([string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\screenshots'))
@@ -39,11 +39,11 @@ public static class Shot {
 }
 '@
 
-$tray = Get-Process komorebi-tray -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $tray) { throw 'Start komorebi-tray first.' }
+$tray = Get-Process konoma-tile -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $tray) { throw 'Start Konoma Tile first.' }
 $exe = $tray.Path
-$prefsPath = Join-Path $env:USERPROFILE '.config\komorebi\komorebi-tray.json'
-if ($env:KOMOREBI_CONFIG_HOME) { $prefsPath = Join-Path $env:KOMOREBI_CONFIG_HOME 'komorebi-tray.json' }
+$prefsPath = Join-Path $env:USERPROFILE '.config\komorebi\konoma-tile.json'
+if ($env:KOMOREBI_CONFIG_HOME) { $prefsPath = Join-Path $env:KOMOREBI_CONFIG_HOME 'konoma-tile.json' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $Margin = 36
 $dot = [char]0x00B7   # the titles' middle dot, spelled out so this file reads the same in any code page
@@ -79,6 +79,13 @@ function Grab([IntPtr]$h, [string]$name) {
     $sw = [Math]::Min($x + $w, $vs.Right) - $sx; $sh = [Math]::Min($y + $hh, $vs.Bottom) - $sy
     if ($sw -gt 0 -and $sh -gt 0) { $g.CopyFromScreen($sx, $sy, $sx - $x, $sy - $y, (New-Object Drawing.Size $sw, $sh)) }
     $g.Dispose()
+    # Never save a shot with anything but the plain backdrop around the window (another app, the desktop)
+    foreach ($pt in @(@(3, 3), @(($w - 4), 3), @(3, ($hh - 4)), @(($w - 4), ($hh - 4)))) {
+        $c = $bmp.GetPixel($pt[0], $pt[1])
+        if ($c.R -gt 45 -or $c.G -gt 45 -or $c.B -gt 50 -or [Math]::Abs($c.R - $c.B) -gt 12) {
+            $bmp.Dispose(); throw "$name not saved: something other than the backdrop is behind the window (pixel $($pt -join ',') is $c)"
+        }
+    }
     $bmp.Save((Join-Path $OutDir $name), [Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
     Write-Host "  $name  ($w x $hh)"
@@ -87,7 +94,7 @@ function Open([string]$flag, [string]$title) { Start-Process $exe -ArgumentList 
 function Close([IntPtr]$h) { Key $h 0x1B; Start-Sleep -Milliseconds 400 }
 
 # Default orange for the run
-# Sets (or, with $null, removes) one top-level key of komorebi-tray.json and returns its previous JSON text
+# Sets (or, with $null, removes) one top-level key of konoma-tile.json and returns its previous JSON text
 function SetPref([string]$key, $json) {
     $t = if (Test-Path $prefsPath) { [IO.File]::ReadAllText($prefsPath) } else { '{}' }
     $pattern = '"' + [regex]::Escape($key) + '"\s*:\s*("[^"]*"|true|false|-?\d+)'
@@ -115,19 +122,22 @@ $f = New-Object Windows.Forms.Form
 $f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.TopMost = $true; $f.StartPosition = 'Manual'
 $f.Bounds = [Windows.Forms.SystemInformation]::VirtualScreen
 $f.Add_Paint({ param($s, $e) $b = New-Object Drawing.Drawing2D.LinearGradientBrush($f.ClientRectangle, [Drawing.Color]::FromArgb(30, 31, 35), [Drawing.Color]::FromArgb(21, 22, 25), 45); $e.Graphics.FillRectangle($b, $f.ClientRectangle); $b.Dispose() })
+# This process starts hidden, and Windows applies that to the first window it shows: show it again after
+$f.Add_Shown({ $f.Show(); $f.Bounds = [Windows.Forms.SystemInformation]::VirtualScreen; $f.TopMost = $true; $f.BringToFront() })
+$t = New-Object Windows.Forms.Timer; $t.Interval = 300; $t.Add_Tick({ $t.Stop(); $f.Show(); $f.TopMost = $true; $f.BringToFront() }); $t.Start()
 [Windows.Forms.Application]::Run($f)
 '@
-    Start-Sleep 1.5
+    Start-Sleep 3
 
     Write-Host 'keybinds'
-    $h = Open '--shortcuts' "komorebi $dot Keybindings"; Grab $h 'keybinds.png'
+    $h = Open '--shortcuts' "Konoma Tile $dot Keybindings"; Grab $h 'keybinds.png'
     TypeText $h 'focus'; Grab $h 'keybinds-search.png'; Close $h
 
     Write-Host 'launcher'
-    $h = Open '--apps' "komorebi $dot Apps"; TypeText $h 'windows'; Start-Sleep 0.6; Grab $h 'launcher.png'; Close $h
+    $h = Open '--apps' "Konoma Tile $dot Apps"; TypeText $h 'windows'; Start-Sleep 0.6; Grab $h 'launcher.png'; Close $h
 
     Write-Host 'settings'
-    $h = Open '--settings' "komorebi $dot Settings"
+    $h = Open '--settings' "Konoma Tile $dot Settings"
     Key $h 0x22 1; Grab $h 'settings-borders.png'
     Key $h 0x22 2; Grab $h 'settings-animation.png'
     Key $h 0x28 3; Key $h 0x0D; Grab $h 'settings-picker.png'; Key $h 0x1B; Close $h
@@ -142,16 +152,16 @@ $f.Add_Paint({ param($s, $e) $b = New-Object Drawing.Drawing2D.LinearGradientBru
     $h = [Shot]::Biggest([uint32]$tray.Id); Grab $h 'converter.png'
     Start-Process $exe -ArgumentList '--convert'; Start-Sleep 0.6
 
-    $setup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\komorebi-tray-setup.exe'
+    $setup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\konoma-tile-setup.exe'
     if (Test-Path $setup) {
         Write-Host 'installer'
         # The installer's test mode installs into a scratch folder (no tasks, nothing started, its own
         # "-test" uninstall entry), so both screens can be shown without touching the real install
-        $root = Join-Path $env:TEMP ('komorebi-tray-shots-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        $root = Join-Path $env:TEMP ('konoma-tile-shots-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         New-Item -ItemType Directory -Force $root | Out-Null
         try {
             $p = Start-Process $setup -PassThru -ArgumentList "/root:$root"
-            $h = Find 'komorebi-tray setup'; Start-Sleep 0.8; Grab $h 'installer.png'
+            $h = Find 'Konoma Tile setup'; Start-Sleep 0.8; Grab $h 'installer.png'
             Key $h 0x0D; Start-Sleep 4; Grab $h 'installer-done.png'
             $p.CloseMainWindow() | Out-Null; Start-Sleep 0.5; if (-not $p.HasExited) { $p.Kill() }
             Start-Process $setup -Wait -ArgumentList '/uninstall', '/S', "/root:$root"

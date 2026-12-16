@@ -1,4 +1,4 @@
-komorebi-tray third-party notices
+Konoma Tile third-party notices
 
 The image converter (Alt+X) runs these unmodified encoder programs, installed to
 %USERPROFILE%\.config\komorebi\tray\encoders:

@@ -7,14 +7,14 @@ $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $csc  = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf  = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $exe  = Join-Path $root 'build\convert-test.exe'
-& $csc /nologo /optimize+ /target:exe /platform:anycpu "/out:$exe" /main:KomorebiTray.ConvertTest `
+& $csc /nologo /optimize+ /target:exe /platform:anycpu "/out:$exe" /main:KonomaTile.ConvertTest `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
     "/r:$wpf\PresentationCore.dll" "/r:$wpf\WindowsBase.dll" /r:System.Xaml.dll `
     (Join-Path $root 'src\tray.cs') (Join-Path $root 'src\mixer.cs') (Join-Path $root 'src\convert.cs') (Join-Path $root 'tools\convert-test.cs') 2>&1 |
     Where-Object { $_ -notmatch 'warning CS0108|Location of symbol' }
 if ($LASTEXITCODE -ne 0) { throw 'test build failed' }
 
-$work = Join-Path $env:TEMP 'komorebi-tray-convert-test'
+$work = Join-Path $env:TEMP 'konoma-tile-convert-test'
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$work\in", "$work\out" | Out-Null
 

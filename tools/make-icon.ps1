@@ -1,6 +1,6 @@
 # Draws the app icon (dark rounded square, orange frame, the three white tiles from the tray icon)
-# and writes assets\komorebi-tray.ico: 32-bit DIB entries up to 64 px (readable by every Windows API) plus a 256 px PNG.
-param([string]$Out = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'assets\komorebi-tray.ico'))
+# and writes assets\konoma-tile.ico: 32-bit DIB entries up to 64 px (readable by every Windows API) plus a 256 px PNG.
+param([string]$Out = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'assets\konoma-tile.ico'))
 Add-Type -ReferencedAssemblies System.Drawing @"
 using System; using System.IO; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging;
 public static class IconMaker {

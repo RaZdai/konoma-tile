@@ -7,13 +7,13 @@ alt + return              : wt
 alt + w                   : komorebic close
 alt + shift + o           : taskkill /f /im whkd.exe >nul & start "" /b whkd
 alt + shift + p           : komorebic toggle-pause
-alt + k                   : komorebi-tray.exe --shortcuts
-alt + space               : komorebi-tray.exe --apps
-alt + x                   : komorebi-tray.exe --convert
+alt + k                   : konoma-tile.exe --shortcuts
+alt + space               : konoma-tile.exe --apps
+alt + x                   : konoma-tile.exe --convert
 
 # Window state
 alt + t                   : komorebic toggle-float
-alt + shift + t           : komorebi-tray.exe --volume
+alt + shift + t           : konoma-tile.exe --volume
 alt + f                   : komorebic toggle-monocle
 alt + shift + f           : komorebic toggle-maximize
 alt + j                   : komorebic flip-layout horizontal
@@ -30,7 +30,7 @@ alt + shift + left        : komorebic move left
 alt + shift + right       : komorebic move right
 alt + shift + up          : komorebic move up
 alt + shift + down        : komorebic move down
-alt + shift + return      : komorebi-tray.exe --browser
+alt + shift + return      : konoma-tile.exe --browser
 
 # Resize
 alt + ctrl + left         : komorebic resize-axis horizontal decrease
@@ -40,7 +40,7 @@ alt + ctrl + down         : komorebic resize-axis vertical decrease
 
 # Layouts
 alt + b                   : komorebic change-layout bsp
-alt + c                   : komorebi-tray.exe --settings
+alt + c                   : konoma-tile.exe --settings
 alt + shift + c           : komorebic change-layout columns
 alt + g                   : komorebic change-layout grid
 alt + v                   : komorebic change-layout vertical-stack

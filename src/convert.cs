@@ -19,7 +19,7 @@ using System.Windows.Forms;
 using Media = System.Windows.Media;
 using Wic = System.Windows.Media.Imaging;
 
-namespace KomorebiTray
+namespace KonomaTile
 {
     class TargetFormat
     {
@@ -36,7 +36,7 @@ namespace KomorebiTray
 
     static class ImageConvert
     {
-        // komorebi-tray.json, edited in Alt+C → Image converter
+        // konoma-tile.json, edited in Alt+C → Image converter
         public const string PrefLossless = "convert_lossless", PrefJpgQuality = "convert_jpg_quality";
 
         public static readonly TargetFormat[] Formats =
@@ -206,7 +206,7 @@ namespace KomorebiTray
 
         static void ViaPng(Wic.BitmapSource s, System.Collections.ObjectModel.ReadOnlyCollection<Media.ColorContext> colour, Action<string> run)
         {
-            string dir = Path.Combine(Path.GetTempPath(), "komorebi-tray");
+            string dir = Path.Combine(Path.GetTempPath(), "konoma-tile");
             Directory.CreateDirectory(dir);
             string tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".png");
             try { Save(new Wic.PngBitmapEncoder(), s, colour, tmp); run(tmp); }
@@ -218,7 +218,7 @@ namespace KomorebiTray
         static void Encode(string exe, string args, Action<float> progress, bool reportsPercent, double expectedSeconds)
         {
             string path = Path.Combine(EncoderDir, exe);
-            if (!File.Exists(path)) throw new ConvertException(exe + " is missing: run komorebi-tray-setup.exe again");
+            if (!File.Exists(path)) throw new ConvertException(exe + " is missing: run konoma-tile-setup.exe again");
             var psi = new ProcessStartInfo(path, args)
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true,

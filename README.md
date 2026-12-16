@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/komorebi-tray.png" width="96" alt="komorebi-tray icon">
+  <img src="assets/konoma-tile.png" width="96" alt="Konoma Tile icon">
 </p>
 
-<h1 align="center">komorebi-tray</h1>
+<h1 align="center">Konoma Tile</h1>
 
 <p align="center">
   An Omarchy-inspired companion for the <a href="https://github.com/LGUG2Z/komorebi">komorebi</a> tiling window manager on Windows:<br>
@@ -13,8 +13,10 @@
   <img src="docs/screenshots/keybinds.png" width="760" alt="Alt+K keybind editor">
 </p>
 
+> Konoma Tile was called **komorebi-tray** up to version 1.7.1. The name comes from *konoma* (木の間), "between the trees", where *komorebi* (木漏れ日) is the sunlight that falls through them. Updating from komorebi-tray moves your settings, keybinds and shortcuts over automatically.
+
 > [!NOTE]
-> **komorebi-tray is an unofficial add-on.** komorebi is created and maintained by [LGUG2Z](https://github.com/LGUG2Z) and contributors; this project is not affiliated with or endorsed by them.
+> **Konoma Tile is an unofficial add-on.** komorebi is created and maintained by [LGUG2Z](https://github.com/LGUG2Z) and contributors; this project is not affiliated with or endorsed by them.
 > komorebi itself is **not modified and not included** here: the installer downloads it from its official winget package, and the tray only talks to it through komorebi's own `komorebic` command line.
 
 ## Contents
@@ -29,9 +31,9 @@
 
 ## What it adds on top of komorebi
 
-komorebi does the tiling. komorebi-tray wraps it in a keyboard-first desktop experience inspired by [Omarchy](https://omarchy.org):
+komorebi does the tiling. Konoma Tile wraps it in a keyboard-first desktop experience inspired by [Omarchy](https://omarchy.org):
 
-| | Plain komorebi | With komorebi-tray |
+| | Plain komorebi | With Konoma Tile |
 |---|---|---|
 | **Hotkeys** | A separate hotkey daemon (whkd or AutoHotkey) | Registered by the tray itself: one process, nothing to keep running alongside |
 | **Changing keybinds** | Edit `whkdrc` by hand and restart whkd | **Alt+K**: a searchable list; press a new combo to rebind in place, pick actions from a menu |
@@ -47,7 +49,7 @@ komorebi does the tiling. komorebi-tray wraps it in a keyboard-first desktop exp
 
 ## Install
 
-1. Download **`komorebi-tray-setup.exe`** from the [latest release](../../releases/latest).
+1. Download **`konoma-tile-setup.exe`** from the [latest release](../../releases/latest).
 2. Run it (no admin needed) and choose **Install** (or **Update** when it's already installed).
 3. That's it: komorebi starts tiling and the shortcuts work. Press **Alt+K** to see every shortcut.
 
@@ -57,12 +59,12 @@ The installer:
 
 - installs komorebi from its official winget package (`LGUG2Z.komorebi`) if it isn't installed yet;
 - copies the tray to `%USERPROFILE%\.config\komorebi\tray` and adds Start menu and (optionally) sign-in shortcuts;
-- installs the default `komorebi.json` and keybinds when you have none, or, if you choose to, replaces yours after backing them up as `*.before-komorebi-tray-<date>`;
+- installs the default `komorebi.json` and keybinds when you have none, or, if you choose to, replaces yours after backing them up as `*.before-konoma-tile-<date>`;
 - on an update keeps your keybinds and your settings;
 - can set up **admin mode**: two on-demand scheduled tasks that start komorebi elevated (so it can also tile apps that run as administrator) and end it if it doesn't exit after a stop. Windows asks for permission once;
 - registers itself in **Settings → Apps**, where you can uninstall it.
 
-Running it again updates the tray and leaves your config alone unless you ask otherwise. For scripted installs: `komorebi-tray-setup.exe /S`.
+Running it again updates the tray and leaves your config alone unless you ask otherwise. For scripted installs: `konoma-tile-setup.exe /S`.
 
 > The exe isn't code-signed, so Windows SmartScreen may warn the first time ("More info → Run anyway"). All the source is in this repo, and you can build it yourself (below).
 
@@ -100,7 +102,7 @@ Keybinds are stored in the standard whkd format at `%USERPROFILE%\.config\whkdrc
 
 ## The menus
 
-Every menu shares one look: a dark panel with an accent outline (komorebi-tray's orange, or your Windows accent while *Match Windows accent* is on), monospace text and a key-hint footer. They fade in at the centre of the screen, and their shortcut, Esc or a click away closes them again.
+Every menu shares one look: a dark panel with an accent outline (Konoma Tile's orange, or your Windows accent while *Match Windows accent* is on), monospace text and a key-hint footer. They fade in at the centre of the screen, and their shortcut, Esc or a click away closes them again.
 
 **Alt+K: keybindings.** Type to filter. Press Enter on a row and then the new keys to rebind it; Tab changes what a shortcut does; Ctrl+N adds one.
 
@@ -136,8 +138,8 @@ Every menu shares one look: a dark panel with an accent outline (komorebi-tray's
 - **Keep videos solid** (Alt+C → Transparency, on by default) stops YouTube, Twitch and X from being dimmed when their browser window isn't focused, so a video you're watching on the side stays clear. It goes by the tab in front: a video tab behind another tab in the same window is dimmed like the rest. It covers all of X, not just its videos.
 - **Games and fullscreen video:** while a fullscreen window is in front (no title bar, covering its whole monitor), the tray pauses its shortcuts, so keys like Alt+Enter reach the game instead of opening a terminal. They come back the moment you leave it. Turn this off in Alt+C → Behaviour → *Pause shortcuts in fullscreen*. komorebi itself never tiles, dims or draws over fullscreen windows, and neither it nor the tray hooks your keyboard or mouse, so there's no added input delay.
 - **Match Windows accent** (Alt+C → Borders) gives the focused window's border, and every menu your Windows accent colour, and follows it live when you change it in Settings → Personalization → Colors. Turning it off brings back the colour you had before. On a light accent, text on accent-coloured buttons turns dark so it stays readable.
-- **Alt+C** saves when it closes and makes komorebi reload; **Ctrl+S** applies without closing, and **Ctrl+E** opens the raw `komorebi.json`. Each save keeps the previous file as `komorebi.json.bak`. The tray's own choices (accent, mixer) live in `komorebi-tray.json` next to it.
-- **Command line:** `komorebi-tray.exe --shortcuts | --settings | --apps | --volume | --convert | --toggle-pause | --browser | --diagnostics` controls the running tray.
+- **Alt+C** saves when it closes and makes komorebi reload; **Ctrl+S** applies without closing, and **Ctrl+E** opens the raw `komorebi.json`. Each save keeps the previous file as `komorebi.json.bak`. The tray's own choices (accent, mixer) live in `Konoma Tile.json` next to it.
+- **Command line:** `konoma-tile.exe --shortcuts | --settings | --apps | --volume | --convert | --toggle-pause | --browser | --diagnostics` controls the running tray.
 
 ## Troubleshooting
 
@@ -156,7 +158,7 @@ No SDK or Visual Studio needed: the build uses the C# compiler that ships with W
 .\build.ps1
 ```
 
-This produces `build\komorebi-tray.exe` and the installer `dist\komorebi-tray-setup.exe`, which embeds the tray, the icon and the files in `config\`. The first build also downloads the official libwebp 1.6.0 and libavif 1.4.2 Windows releases into `.cache\` (checked against pinned SHA-256 hashes) and embeds their `cwebp`, `gif2webp` and `avifenc` encoders, compressed.
+This produces `build\konoma-tile.exe` and the installer `dist\konoma-tile-setup.exe`, which embeds the tray, the icon and the files in `config\`. The first build also downloads the official libwebp 1.6.0 and libavif 1.4.2 Windows releases into `.cache\` (checked against pinned SHA-256 hashes) and embeds their `cwebp`, `gif2webp` and `avifenc` encoders, compressed.
 
 | Path | What |
 |---|---|
@@ -173,9 +175,9 @@ The tray idles at around 15 MB of memory and close to no CPU: it waits on Window
 ## Credits
 
 - **[komorebi](https://github.com/LGUG2Z/komorebi)** by [LGUG2Z](https://github.com/LGUG2Z) and contributors: the tiling window manager this project is built around. If you enjoy it, consider [sponsoring komorebi's development](https://github.com/sponsors/LGUG2Z). komorebi is licensed under the [Komorebi License](https://github.com/LGUG2Z/komorebi/blob/master/LICENSE.md).
-- **[whkd](https://github.com/LGUG2Z/whkd)** by LGUG2Z: komorebi-tray reads and writes its keybind file format.
+- **[whkd](https://github.com/LGUG2Z/whkd)** by LGUG2Z: Konoma Tile reads and writes its keybind file format.
 - **[Omarchy](https://omarchy.org)** by DHH: the inspiration for the look and the keyboard workflow.
 
 ## License
 
-komorebi-tray's own code is released under the [MIT License](LICENSE). That covers only the code in this repository. komorebi-tray works with, but does not contain, [komorebi](https://github.com/LGUG2Z/komorebi), which is licensed separately under the [Komorebi License](https://github.com/LGUG2Z/komorebi/blob/master/LICENSE.md) by LGUG2Z; whkd keeps its own license too.
+Konoma Tile's own code is released under the [MIT License](LICENSE). That covers only the code in this repository. Konoma Tile works with, but does not contain, [komorebi](https://github.com/LGUG2Z/komorebi), which is licensed separately under the [Komorebi License](https://github.com/LGUG2Z/komorebi/blob/master/LICENSE.md) by LGUG2Z; whkd keeps its own license too.

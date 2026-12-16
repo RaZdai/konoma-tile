@@ -1,9 +1,9 @@
-// komorebi-tray setup: one self-contained exe that installs, updates and uninstalls the tray.
+// Konoma Tile setup (formerly komorebi-tray): one self-contained exe that installs, updates and uninstalls the tray.
 // The tray, its icon and the default config travel inside as embedded resources.
 // komorebi itself is never bundled: it is installed from its official winget package when missing.
 //
-//   komorebi-tray-setup.exe                 install (or update) with a window
-//   komorebi-tray-setup.exe /S              install silently with the defaults
+//   konoma-tile-setup.exe                 install (or update) with a window
+//   konoma-tile-setup.exe /S              install silently with the defaults
 //   uninstall.exe /uninstall [/S]           remove (Apps & Features calls this)
 //   /root:<dir>                             test mode: install into <dir> instead of your profile, change nothing else
 
@@ -21,18 +21,20 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("komorebi-tray setup")]
-[assembly: AssemblyProduct("komorebi-tray")]
-[assembly: AssemblyVersion("1.7.1.0")]
-[assembly: AssemblyFileVersion("1.7.1.0")]
+[assembly: AssemblyTitle("Konoma Tile setup")]
+[assembly: AssemblyProduct("Konoma Tile")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
-namespace KomorebiTraySetup
+namespace KonomaTileSetup
 {
     static class Product
     {
-        public const string Name = "komorebi-tray";
-        public const string Version = "1.7.1";
-        public const string Publisher = "komorebi-tray contributors";
+        public const string Name = "konoma-tile";            // files, uninstall key
+        public const string DisplayName = "Konoma Tile";     // what people see
+        public const string OldName = "komorebi-tray";       // the name before 1.8.0
+        public const string Version = "1.8.0";
+        public const string Publisher = "Konoma Tile contributors";
         public const string Url = "https://github.com/LGUG2Z/komorebi";
         public const string ElevatedTask = "komorebi (elevated)";
         public const string ElevatedStopTask = "komorebi (elevated stop)";
@@ -43,7 +45,7 @@ namespace KomorebiTraySetup
     {
         public bool Test;           // /root: files only, into a sandbox
         public string Home, ConfigDir, TrayDir, Whkdrc, Programs, Startup, RegKey;
-        public string Exe { get { return Path.Combine(TrayDir, "komorebi-tray.exe"); } }
+        public string Exe { get { return Path.Combine(TrayDir, "konoma-tile.exe"); } }
         public string Uninstaller { get { return Path.Combine(TrayDir, "uninstall.exe"); } }
 
         public static Target Create(string root)
@@ -221,6 +223,39 @@ namespace KomorebiTraySetup
 
         public static readonly string[] Encoders = { "cwebp.exe", "gif2webp.exe", "avifenc.exe" };
 
+        // 1.8.0: komorebi-tray was renamed Konoma Tile. An install from before keeps working: its exe, icon,
+        // shortcuts and Apps entry are removed, its settings file is carried over, and the keybinds and
+        // komorebi's rules that named komorebi-tray.exe now name konoma-tile.exe.
+        public static void MigrateFromOldName(Target t)
+        {
+            string old = Product.OldName;
+            foreach (string f in new[] { old + ".exe", old + ".exe.config", old + ".ico" })
+                try { File.Delete(Path.Combine(t.TrayDir, f)); } catch { }
+            foreach (string lnk in new[] { Path.Combine(t.Programs, old + ".lnk"), Path.Combine(t.Startup, old + ".lnk") })
+                try { if (File.Exists(lnk)) File.Delete(lnk); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(t.RegKey.Substring(0, t.RegKey.LastIndexOf('\\') + 1) + old + (t.Test ? "-test" : ""), false); } catch { }
+            try
+            {
+                string oldJson = Path.Combine(t.ConfigDir, old + ".json"), newJson = Path.Combine(t.ConfigDir, Product.Name + ".json");
+                if (!File.Exists(newJson) && File.Exists(oldJson)) File.Move(oldJson, newJson);
+            }
+            catch { }
+            RewriteName(t.Whkdrc, old + ".exe", Product.Name + ".exe");
+            RewriteName(Path.Combine(t.ConfigDir, "komorebi.json"), old, Product.Name);
+        }
+
+        static void RewriteName(string file, string from, string to)
+        {
+            try
+            {
+                if (!File.Exists(file)) return;
+                string s = File.ReadAllText(file);
+                string r = System.Text.RegularExpressions.Regex.Replace(s, System.Text.RegularExpressions.Regex.Escape(from), to.Replace("$", "$$"), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (r != s) File.WriteAllText(file, r, new System.Text.UTF8Encoding(false));
+            }
+            catch { }
+        }
+
         // 1.7.1: browser picture-in-picture windows float (as with Alt+T). Added to the start of an existing
         // floating_applications list (or as a new list) exactly once: a hidden marker file next to the config
         // records that, so a user who turns it off in Alt+C → Behaviour → Float picture-in-picture keeps it off
@@ -232,8 +267,8 @@ namespace KomorebiTraySetup
             try
             {
                 if (!File.Exists(json)) return;
-                string marker = Path.Combine(Path.GetDirectoryName(json), ".komorebi-tray-pip-rule");
-                if (File.Exists(marker)) return;
+                string marker = Path.Combine(Path.GetDirectoryName(json), ".konoma-tile-pip-rule");
+                if (File.Exists(marker) || File.Exists(Path.Combine(Path.GetDirectoryName(json), ".komorebi-tray-pip-rule"))) return;
                 string s = File.ReadAllText(json);
                 string nl = s.Contains("\r\n") ? "\r\n" : "\n";
                 string rule = "    {" + nl + "      \"kind\": \"Title\"," + nl + "      \"id\": \"" + PipId.Replace("\\", "\\\\") + "\"," + nl
@@ -255,7 +290,7 @@ namespace KomorebiTraySetup
                     }
                     File.WriteAllText(json, s, new System.Text.UTF8Encoding(false));
                 }
-                File.WriteAllText(marker, "added by komorebi-tray 1.7.1\r\n");
+                File.WriteAllText(marker, "added by Konoma Tile " + Product.Version + "\r\n");
                 try { File.SetAttributes(marker, FileAttributes.Hidden); } catch { }
             }
             catch { }   // PiP windows just stay tiled; the switch in Alt+C still works
@@ -332,16 +367,17 @@ namespace KomorebiTraySetup
             if (!t.Test)
             {
                 report("Closing the running tray…", 0.35);
-                Sys.Kill("komorebi-tray");
+                Sys.Kill(Product.Name);
+                Sys.Kill(Product.OldName);   // an install from before the rename
                 Sys.Kill("whkd");           // the tray registers the keybinds itself now
             }
 
             report("Copying files…", 0.45);
             Directory.CreateDirectory(t.TrayDir);
-            Sys.WriteResource("komorebi-tray.exe", t.Exe);
-            Sys.WriteResource("komorebi-tray.exe.config", t.Exe + ".config");
-            string icon = Path.Combine(t.TrayDir, "komorebi-tray.ico");
-            Sys.WriteResource("komorebi-tray.ico", icon);
+            Sys.WriteResource("konoma-tile.exe", t.Exe);
+            Sys.WriteResource("konoma-tile.exe.config", t.Exe + ".config");
+            string icon = Path.Combine(t.TrayDir, "konoma-tile.ico");
+            Sys.WriteResource("konoma-tile.ico", icon);
             // Left behind by 1.4.0 - 1.5.1, whose battery readout has been removed
             try { File.Delete(Path.Combine(t.TrayDir, "headsetcontrol.exe")); } catch { }
             // The image converter's WebP / AVIF encoders (libwebp, libavif), stored compressed in this setup
@@ -350,6 +386,8 @@ namespace KomorebiTraySetup
             Directory.CreateDirectory(encoders);
             foreach (string enc in Sys.Encoders) Sys.WriteCompressedResource("enc." + enc + ".gz", Path.Combine(encoders, enc));
             Sys.WriteResource("THIRD_PARTY_NOTICES.txt", Path.Combine(t.TrayDir, "THIRD_PARTY_NOTICES.txt"));
+            // 1.8.0: komorebi-tray became Konoma Tile
+            Sys.MigrateFromOldName(t);
             string self = Application.ExecutablePath;
             if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(t.Uninstaller), StringComparison.OrdinalIgnoreCase))
                 File.Copy(self, t.Uninstaller, true);
@@ -361,17 +399,17 @@ namespace KomorebiTraySetup
             {
                 bool exists = File.Exists(pair[1]);
                 if (exists && !o.UseDefaults) continue;
-                if (exists) File.Copy(pair[1], pair[1] + ".before-komorebi-tray-" + stamp, true);
+                if (exists) File.Copy(pair[1], pair[1] + ".before-konoma-tile-" + stamp, true);
                 Sys.WriteResource(pair[0], pair[1]);
             }
             // An update keeps the user's own keybinds, minus the Alt+Shift+B batteries key of 1.4.0 - 1.5.1
-            Sys.RemoveBinding(t.Whkdrc, "komorebi-tray.exe --batteries");
+            Sys.RemoveBinding(t.Whkdrc, "--batteries");
             // ... and lets komorebi tile Claude desktop's layered window
             Sys.AllowLayeredClaude(Path.Combine(t.ConfigDir, "komorebi.json"));
             // ... floats browser picture-in-picture windows (once; Alt+C can turn it off for good)
             Sys.FloatPictureInPicture(Path.Combine(t.ConfigDir, "komorebi.json"));
             // 1.7.0: Alt+X opens the image converter, when Alt+X is still free
-            Sys.AddBinding(t.Whkdrc, "alt + x", "komorebi-tray.exe --convert", "--convert");
+            Sys.AddBinding(t.Whkdrc, "alt + x", "konoma-tile.exe --convert", "--convert");
 
             report("Adding shortcuts…", 0.65);
             Directory.CreateDirectory(t.Programs);
@@ -382,15 +420,15 @@ namespace KomorebiTraySetup
                 string target = Sys.ShortcutTarget(old);
                 if (target != null && string.Equals(target, t.Exe, StringComparison.OrdinalIgnoreCase)) File.Delete(old);
             }
-            Sys.Shortcut(Path.Combine(t.Programs, "komorebi-tray.lnk"), t.Exe, icon, "komorebi tiling, keybinds and launcher");
-            string startupLnk = Path.Combine(t.Startup, "komorebi-tray.lnk");
-            if (o.Autostart) Sys.Shortcut(startupLnk, t.Exe, icon, "Starts komorebi with the tray at sign-in");
+            Sys.Shortcut(Path.Combine(t.Programs, Product.DisplayName + ".lnk"), t.Exe, icon, "Konoma Tile: keybinds, settings, launcher and more for komorebi");
+            string startupLnk = Path.Combine(t.Startup, Product.DisplayName + ".lnk");
+            if (o.Autostart) Sys.Shortcut(startupLnk, t.Exe, icon, "Starts komorebi with Konoma Tile at sign-in");
             else if (File.Exists(startupLnk)) File.Delete(startupLnk);
 
             report("Registering with Apps & Features…", 0.72);
             using (var k = Registry.CurrentUser.CreateSubKey(t.RegKey))
             {
-                k.SetValue("DisplayName", Product.Name);
+                k.SetValue("DisplayName", Product.DisplayName);
                 k.SetValue("DisplayVersion", Product.Version);
                 k.SetValue("Publisher", Product.Publisher);
                 k.SetValue("DisplayIcon", icon);
@@ -442,10 +480,10 @@ namespace KomorebiTraySetup
             try
             {
                 if (!Sys.TaskExists(Product.ElevatedTask))
-                    AddTask(cmd, files, Product.ElevatedTask, "Starts komorebi as administrator for komorebi-tray, so it can tile admin windows.",
+                    AddTask(cmd, files, Product.ElevatedTask, "Starts komorebi as administrator for Konoma Tile, so it can tile admin windows.",
                         noConsole, "start --clean-state", "PT0S");
                 if (!Sys.TaskExists(Product.ElevatedStopTask))
-                    AddTask(cmd, files, Product.ElevatedStopTask, "Ends an administrator komorebi for komorebi-tray when it doesn't exit after a stop.",
+                    AddTask(cmd, files, Product.ElevatedStopTask, "Ends an administrator komorebi for Konoma Tile when it doesn't exit after a stop.",
                         "taskkill.exe", "/f /im komorebi.exe", "PT1M");
                 if (cmd.Length == 0) return true;
                 Sys.RunElevated("cmd.exe", "/c \"" + cmd + "\"");
@@ -478,18 +516,21 @@ namespace KomorebiTraySetup
             if (!t.Test)
             {
                 report("Stopping the tray and komorebi…", 0.1);
-                Sys.Kill("komorebi-tray");
+                Sys.Kill(Product.Name);
+                Sys.Kill(Product.OldName);
                 string komorebic = Komorebi.Find();
                 if (komorebic != null) Sys.Run(komorebic, "stop", 8000, null);   // brings every hidden window back
             }
 
             report("Removing shortcuts…", 0.3);
-            foreach (string lnk in new[] { Path.Combine(t.Programs, "komorebi-tray.lnk"), Path.Combine(t.Startup, "komorebi-tray.lnk") })
+            foreach (string lnk in new[] { Path.Combine(t.Programs, Product.DisplayName + ".lnk"), Path.Combine(t.Startup, Product.DisplayName + ".lnk"),
+                                           Path.Combine(t.Programs, Product.OldName + ".lnk"), Path.Combine(t.Startup, Product.OldName + ".lnk") })
                 if (File.Exists(lnk)) File.Delete(lnk);
 
             report("Removing files…", 0.5);
-            foreach (string f in new[] { t.Exe, t.Exe + ".config", Path.Combine(t.TrayDir, "komorebi-tray.ico"),
-                                         Path.Combine(t.TrayDir, "headsetcontrol.exe"), Path.Combine(t.TrayDir, "THIRD_PARTY_NOTICES.txt") })
+            foreach (string f in new[] { t.Exe, t.Exe + ".config", Path.Combine(t.TrayDir, "konoma-tile.ico"),
+                                         Path.Combine(t.TrayDir, "headsetcontrol.exe"), Path.Combine(t.TrayDir, "THIRD_PARTY_NOTICES.txt"),
+                                         Path.Combine(t.TrayDir, Product.OldName + ".exe"), Path.Combine(t.TrayDir, Product.OldName + ".exe.config"), Path.Combine(t.TrayDir, Product.OldName + ".ico") })
                 if (File.Exists(f)) File.Delete(f);
             string encoders = Path.Combine(t.TrayDir, "encoders");
             foreach (string enc in Sys.Encoders)
@@ -506,7 +547,7 @@ namespace KomorebiTraySetup
             if (o.RemoveConfig)
             {
                 report("Removing your config and keybinds…", 0.85);
-                foreach (string f in new[] { "komorebi.json", "komorebi-tray.json", "applications.json", "tray.log", "diag.txt" })
+                foreach (string f in new[] { "komorebi.json", "konoma-tile.json", Product.OldName + ".json", "applications.json", "tray.log", "diag.txt", ".konoma-tile-pip-rule", ".komorebi-tray-pip-rule" })
                 {
                     string p = Path.Combine(t.ConfigDir, f);
                     if (File.Exists(p)) File.Delete(p);
@@ -606,7 +647,7 @@ namespace KomorebiTraySetup
             DoubleBuffered = true;
             KeyPreview = true;
             TopMost = true;     // komorebi may retile other windows over it while it runs
-            Text = uninstall ? "Uninstall komorebi-tray" : "komorebi-tray setup";
+            Text = uninstall ? "Uninstall Konoma Tile" : "Konoma Tile setup";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             using (var g = CreateGraphics()) S = g.DpiX / 96f;
             ClientSize = new Size((int)(600 * S), (int)((uninstall ? 330 : 470) * S));
@@ -682,10 +723,10 @@ namespace KomorebiTraySetup
             using (var pen = new Pen(Theme.Accent, 2f)) g.DrawRectangle(pen, 1, 1, w - 2, ClientSize.Height - 2);
 
             DrawLogo(g, new RectangleF(x, y + P(2), P(30), P(30)));
-            Label(g, uninstall ? "Uninstall komorebi-tray" : "komorebi-tray", Theme.Title, Theme.Text, x + P(44), y);
+            Label(g, uninstall ? "Uninstall Konoma Tile" : "Konoma Tile", Theme.Title, Theme.Text, x + P(44), y);
             y += P(44);
             Label(g, uninstall ? "Removes the tray, its shortcuts and its entry in Apps & Features."
-                              : "Omarchy-style tray: keybinds, settings, apps and volume.", Theme.Small, Theme.Dim, x, y);
+                              : "Omarchy-style tray: keybinds, settings, apps, volume and images.", Theme.Small, Theme.Dim, x, y);
             y += P(34);
 
             if (!uninstall)
@@ -851,7 +892,7 @@ namespace KomorebiTraySetup
                     BeginInvoke((MethodInvoker)(() =>
                     {
                         stage = Stage.Done;
-                        Report(uninstall ? "komorebi-tray was removed." : "komorebi-tray is installed and running.", 1);
+                        Report(uninstall ? "Konoma Tile was removed." : "Konoma Tile is installed and running.", 1);
                     }));
                 }
                 catch (Exception ex)
@@ -899,7 +940,7 @@ namespace KomorebiTraySetup
                 }
                 catch (Exception ex)
                 {
-                    try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "komorebi-tray-setup.log"), ex.ToString()); } catch { }
+                    try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "konoma-tile-setup.log"), ex.ToString()); } catch { }
                     return 1;
                 }
             }

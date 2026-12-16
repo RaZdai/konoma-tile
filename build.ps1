@@ -1,6 +1,6 @@
 # Builds the tray and the installer with the C# compiler that ships with Windows (.NET Framework 4.8). No SDK needed.
-#   build\komorebi-tray.exe          the tray on its own (build\encoders holds the image encoders it runs)
-#   dist\komorebi-tray-setup.exe     the installer (the tray, icon, default config and encoders are embedded in it)
+#   build\konoma-tile.exe          the tray on its own (build\encoders holds the image encoders it runs)
+#   dist\konoma-tile-setup.exe     the installer (the tray, icon, default config and encoders are embedded in it)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root  = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -9,7 +9,7 @@ $wpf   = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $build = Join-Path $root 'build'
 $dist  = Join-Path $root 'dist'
 $cache = Join-Path $root '.cache'
-$icon  = Join-Path $root 'assets\komorebi-tray.ico'
+$icon  = Join-Path $root 'assets\konoma-tile.ico'
 $manifest = Join-Path $root 'src\app.manifest'
 New-Item -ItemType Directory -Force $build, $dist, $cache | Out-Null
 
@@ -43,7 +43,7 @@ foreach ($e in $encoders) {
     }
 }
 
-$tray = Join-Path $build 'komorebi-tray.exe'
+$tray = Join-Path $build 'konoma-tile.exe'
 & $csc /nologo /optimize+ /target:winexe /platform:anycpu "/out:$tray" "/win32icon:$icon" "/win32manifest:$manifest" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
     "/r:$wpf\PresentationCore.dll" "/r:$wpf\WindowsBase.dll" /r:System.Xaml.dll `
@@ -59,10 +59,10 @@ if ($LASTEXITCODE -ne 0) { throw 'tray build failed' }
 </configuration>
 '@ | Set-Content "$tray.config" -Encoding UTF8
 
-$setup = Join-Path $dist 'komorebi-tray-setup.exe'
+$setup = Join-Path $dist 'konoma-tile-setup.exe'
 & $csc /nologo /optimize+ /target:winexe /platform:anycpu "/out:$setup" "/win32icon:$icon" "/win32manifest:$manifest" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    "/resource:$tray,komorebi-tray.exe" "/resource:$tray.config,komorebi-tray.exe.config" "/resource:$icon,komorebi-tray.ico" `
+    "/resource:$tray,konoma-tile.exe" "/resource:$tray.config,konoma-tile.exe.config" "/resource:$icon,konoma-tile.ico" `
     "/resource:$(Join-Path $root 'config\komorebi.json'),komorebi.json" "/resource:$(Join-Path $root 'config\whkdrc'),whkdrc" `
     "/resource:$(Join-Path $root 'THIRD_PARTY_NOTICES.txt'),THIRD_PARTY_NOTICES.txt" `
     "/resource:$gzDir\cwebp.exe.gz,enc.cwebp.exe.gz" "/resource:$gzDir\gif2webp.exe.gz,enc.gif2webp.exe.gz" "/resource:$gzDir\avifenc.exe.gz,enc.avifenc.exe.gz" `

@@ -11,7 +11,7 @@ using System.Linq;
 using Media = System.Windows.Media;
 using Wic = System.Windows.Media.Imaging;
 
-namespace KomorebiTray
+namespace KonomaTile
 {
     static class ConvertTest
     {

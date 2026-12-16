@@ -1,4 +1,4 @@
-﻿// komorebi-tray volume mixer: a dark, tactile controller flyout (default output + its apps).
+﻿// Konoma Tile volume mixer: a dark, tactile controller flyout (default output + its apps).
 // Talks to Windows Core Audio directly; nothing runs while the flyout is closed.
 //
 using System;
@@ -12,7 +12,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace KomorebiTray
+namespace KonomaTile
 {
     // ------------------------------------------------------------------ Core Audio interop
 
@@ -410,7 +410,7 @@ namespace KomorebiTray
         [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)] struct NOTIFYICONIDENTIFIER { public int cbSize; public IntPtr hWnd; public int uID; public Guid guidItem; }
 
-        // Preferences (komorebi-tray.json, edited in Alt+C → Volume mixer)
+        // Preferences (konoma-tile.json, edited in Alt+C → Volume mixer)
         public const string PrefInactive = "mixer_inactive_apps";
 
         // Layout in logical px (× S)
@@ -522,7 +522,7 @@ namespace KomorebiTray
         }
 
         // The menus' accent: the Windows accent while "Match Windows accent" is on (its readable shade for a
-        // very dark accent), komorebi-tray's own colour otherwise. Same as Alt+K, Alt+C and Alt+Space.
+        // very dark accent), Konoma Tile's own colour otherwise. Same as Alt+K, Alt+C and Alt+Space.
         static Color KomorebiColour(Dictionary<string, object> prefs)
         {
             Theme.Refresh(AccentBorder.Follows(prefs));
